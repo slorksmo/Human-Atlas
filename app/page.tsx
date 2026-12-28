@@ -14,7 +14,8 @@ import {EDITIONS,SYSTEMS,defaultVisible,described,edition,edition_,explanation,s
 import {LANGUAGES,direction,fold,say,type Language} from './i18n';
 import {toothBySourceName} from './fdi-teeth';
 import {TOURS,QUIZ,type Tour} from './study';
-import {fdiArabic,fdiQuizArabic} from './study-ar';
+import {studyArabic,quizArabic} from './study-ar';
+import {femaleStudySteps} from './study-female';
 import {atlasLink,readProgress,saveProgress} from './study-progress';
 const initial=(sex:Sex):SceneState=>({explode:0,visible:defaultVisible(sex),selected:[],isolate:false,view:'three-quarter',rotate:false,reset:0});
 export default function Home(){
@@ -51,19 +52,24 @@ export default function Home(){
  const toggle=(id:SystemId)=>{setDetails(false);setState(s=>({...s,selected:[],isolate:false,visible:s.visible.includes(id)?s.visible.filter(x=>x!==id):[...s.visible,id]}));};
  const reset=()=>{setState(s=>({...initial(sex),reset:s.reset+1}));setChosen(null);setDetails(false);setPanel(null);};
  const openPanel=(next:'layers'|'search'|'study')=>{setDetails(false);setPanel(p=>p===next?null:next);if(next==='study'){setStudyView('list');setActiveTour(null);}};
- const availableTours=useMemo(()=>atlas?TOURS.filter(tour=>tour.steps.every(step=>atlas.concepts.some(c=>c.name.toLowerCase()===step.concept.toLowerCase()))):[],[atlas]);
+ const studyConcepts=useMemo(()=>new Map(atlas?.concepts.flatMap(c=>[[c.name.toLowerCase(),c],[c.id.toLowerCase(),c]] as const).reverse()),[atlas]);
+ const femaleStep=(tour:Tour,index:number)=>sex==='female'?femaleStudySteps[tour.id]?.[index]:undefined;
+ const stepFor=(tour:Tour,index:number)=>femaleStep(tour,index)??tour.steps[index];
+ // Female-only steps sit at the end of a tour, so earlier indexes still line up with the Arabic and female tables.
+ const tours=useMemo(()=>sex==='female'?TOURS:TOURS.map(tour=>({...tour,steps:tour.steps.filter(step=>!step.femaleOnly)})),[sex]);
+ const availableTours=tours.filter(tour=>tour.steps.every((_,index)=>studyConcepts.has(stepFor(tour,index).concept.toLowerCase())));
  const [linkStatus,setLinkStatus]=useState<'copied'|'failed'|'invalid'|null>(null);
  const [quizMode,setQuizMode]=useState<'all'|'fdi'>('all');
  const quiz=quizMode==='fdi'?QUIZ.slice(0,3):QUIZ;
- const quizQuestion=rtl?{...quiz[quizIndex],...fdiQuizArabic[quizIndex]}:quiz[quizIndex];
- const tourTitle=(tour:Tour)=>rtl&&tour.id==='fdi-notation'?fdiArabic.title:tour.title;
+ const quizQuestion=rtl?{...quiz[quizIndex],...quizArabic[quiz[quizIndex].id]}:quiz[quizIndex];
+ const tourTitle=(tour:Tour)=>rtl?studyArabic[tour.id].title:tour.title;
  const copyLink=async (target:Parameters<typeof atlasLink>[2])=>{
   try{await navigator.clipboard.writeText(atlasLink(sex,language,target).href);setLinkStatus('copied');}
   catch{setLinkStatus('failed');}
  };
- const selectForTour=(conceptName:string)=>{const c=atlas?.concepts.find(x=>x.name.toLowerCase()===conceptName.toLowerCase());if(!c)return;setChosen(c);setState(s=>({...s,selected:c.elements,isolate:true,rotate:false}));};
- const startTour=(tour:Tour,requested?:number)=>{const saved=requested??readProgress(sex).tours?.[tour.id];const step=typeof saved==='number'&&Number.isInteger(saved)&&saved>=0&&saved<tour.steps.length?saved:0;setActiveTour(tour);setTourStep(step);setStudyView('tour');selectForTour(tour.steps[step].concept);saveProgress(sex,'tours',tour.id,step);};
- const tourStepTo=(i:number)=>{if(!activeTour)return;setTourStep(i);setLinkStatus(null);selectForTour(activeTour.steps[i].concept);saveProgress(sex,'tours',activeTour.id,i);};
+ const selectForTour=(conceptName:string)=>{const c=studyConcepts.get(conceptName.toLowerCase());if(!c)return;setChosen(c);setState(s=>({...s,selected:c.elements,isolate:true,rotate:false}));};
+ const startTour=(tour:Tour,requested?:number)=>{const saved=requested??readProgress(sex).tours?.[tour.id];const step=typeof saved==='number'&&Number.isInteger(saved)&&saved>=0&&saved<tour.steps.length?saved:0;setActiveTour(tour);setTourStep(step);setStudyView('tour');selectForTour(stepFor(tour,step).concept);saveProgress(sex,'tours',tour.id,step);};
+ const tourStepTo=(i:number)=>{if(!activeTour)return;setTourStep(i);setLinkStatus(null);selectForTour(stepFor(activeTour,i).concept);saveProgress(sex,'tours',activeTour.id,i);};
  const exitTour=()=>{setActiveTour(null);setStudyView('list');setState(s=>({...s,selected:[],isolate:false}));setChosen(null);};
  const answerQuiz=(i:number)=>{if(quizSelected!=null)return;setQuizSelected(i);if(i===quiz[quizIndex].correct)setQuizScore(s=>s+1);};
  const nextQuiz=()=>{if(quizIndex<quiz.length-1){setQuizIndex(i=>i+1);setQuizSelected(null);}else{saveProgress(sex,'scores',quizMode,quizScore);setQuizDone(true);}};
@@ -86,8 +92,11 @@ export default function Home(){
    else{setLinkStatus('invalid');return;}
    setState(s=>({...s,isolate:true}));
   }
- },[atlas,availableTours,entry,parts]);
- const tourConcept=activeTour?atlas?.concepts.find(x=>x.name.toLowerCase()===activeTour.steps[tourStep].concept.toLowerCase()):undefined;
+ },[atlas,studyConcepts,sex,entry,parts]);
+ const currentStep=activeTour?stepFor(activeTour,tourStep):undefined;
+ const tourConcept=currentStep?studyConcepts.get(currentStep.concept.toLowerCase()):undefined;
+ const femaleOverride=activeTour?femaleStep(activeTour,tourStep):undefined;
+ const arabicStep=activeTour?studyArabic[activeTour.id].steps[tourStep]:undefined;
  return <main className={lessonOnly?'studio lesson-only':'studio'}>
   {atlas&&<AnatomyScene atlas={atlas} state={{...state,inspectorOpen:(details&&selectedParts.length>0)||panel==="study"}} onSelect={id=>{if(!lessonOnly)choosePart(id);}} onProgress={n=>{setProgress(n);if(n===100)setError('');}} onError={setError}/>}
   <div className="vignette"/>
@@ -105,11 +114,10 @@ export default function Home(){
    <div className="panel-heading"><span>{t('study')}</span>{lessonOnly?<Button variant="ghost" onClick={()=>location.assign(`?body=${sex}&lang=${language}`)}>{t('fullAtlas')}</Button>:<Button variant="ghost" className="icon-button" onClick={()=>setPanel(null)} aria-label={t('closeStudy')}><X size={18}/></Button>}</div>
    {studyView==='list'&&<>
     <p className="search-note">{t('studyIntro')}</p>
-    {rtl&&!lessonOnly&&<p className="search-note">{t('studyEnglishOnly')}</p>}
     <div className="tour-list">
      {(lessonOnly?['dental'] as const:['dental','general'] as const).map(cat=><div className="tour-group" key={cat}>
       <h3 className="tour-group-label">{t(cat==='dental'?'dentalTours':'generalTours')}</h3>
-      {TOURS.filter(tour=>tour.category===cat&&(!lessonOnly||tour.id==='fdi-notation')).map(tour=>{const available=availableTours.some(a=>a.id===tour.id);return <Button key={tour.id} variant="ghost" className={`tour-card ${available?'':'tour-unavailable'}`} disabled={!available} onClick={()=>startTour(tour)}><strong>{tourTitle(tour)}</strong><span>{rtl&&tour.id==='fdi-notation'?fdiArabic.summary:tour.summary}</span>{!available&&<span className="tour-unavailable-note">{t('tourUnavailable')}</span>}</Button>;})}
+      {tours.filter(tour=>tour.category===cat&&(!lessonOnly||tour.id==='fdi-notation')).map(tour=>{const available=availableTours.some(a=>a.id===tour.id);return <Button key={tour.id} variant="ghost" className={`tour-card ${available?'':'tour-unavailable'}`} disabled={!available} onClick={()=>startTour(tour)}><strong>{tourTitle(tour)}</strong><span>{rtl?studyArabic[tour.id].summary:tour.summary}</span>{!available&&<span className="tour-unavailable-note">{t('tourUnavailable')}</span>}</Button>;})}
      </div>)}
      <Button variant="ghost" className="tour-card" onClick={()=>startQuiz('fdi')}><strong>{t('fdiTest')}</strong><span>3 {t('questions')}{readProgress(sex).scores?.fdi!=null&&` · ${t('lastScore')} ${readProgress(sex).scores?.fdi}/3`}</span></Button>
      {!lessonOnly&&<Button variant="ghost" className="tour-card" onClick={()=>startQuiz('all')}><strong>{t('selfTest')}</strong><span>{QUIZ.length} {t('questions')}{readProgress(sex).scores?.all!=null&&` · ${t('lastScore')} ${readProgress(sex).scores?.all}/${QUIZ.length}`}</span></Button>}
@@ -118,8 +126,8 @@ export default function Home(){
    </>}
    {studyView==='tour'&&activeTour&&<div className="tour-player">
     <div className="tour-progress"><span>{tourTitle(activeTour)}</span><span>{t('stepOf')} {tourStep+1}/{activeTour.steps.length}</span></div>
-    <div className="tour-step-title">{rtl&&activeTour.id==='fdi-notation'?fdiArabic.steps[tourStep].title:tourConcept?name(tourConcept.name):activeTour.steps[tourStep].concept}</div>
-    <p className="tour-step-note">{rtl&&activeTour.id==='fdi-notation'?fdiArabic.steps[tourStep].note:activeTour.steps[tourStep].note}</p>
+    <div className="tour-step-title">{rtl?(femaleOverride?.arabicTitle??arabicStep?.title??currentStep?.arabic?.title):(tourConcept?.name??currentStep?.concept)}</div>
+    <p className="tour-step-note">{rtl?(femaleOverride?.arabicNote??arabicStep?.note??currentStep?.arabic?.note):currentStep?.note}</p>
     <Button variant="ghost" onClick={()=>copyLink({tour:activeTour.id,step:tourStep+1})}>{t('copyStudyLink')}</Button>
     <div className="tour-controls"><Button variant="ghost" onClick={exitTour}>{t('backToTours')}</Button><div className="tour-controls-side"><Button variant="ghost" disabled={tourStep===0} onClick={()=>tourStepTo(tourStep-1)}>{t('previous')}</Button>{tourStep<activeTour.steps.length-1?<Button variant="ghost" onClick={()=>tourStepTo(tourStep+1)}>{t('next')}</Button>:<Button variant="ghost" onClick={()=>{exitTour();if(activeTour.id==='fdi-notation')startQuiz('fdi');}}>{t(activeTour.id==='fdi-notation'?'fdiTest':'finishTour')}</Button>}</div></div>
    </div>}
