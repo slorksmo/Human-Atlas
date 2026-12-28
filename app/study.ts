@@ -16,7 +16,7 @@
  * the project's medical text — it is written from established anatomy, not
  * verified by a medical professional. Treat it as a first draft for review.
  */
-export interface TourStep {concept:string;note:string}
+export interface TourStep {concept:string;note:string;femaleConcept?:string;femaleOnly?:boolean;arabic?:{title:string;note:string}}
 export interface Tour {id:string;category:'dental'|'general';title:string;summary:string;steps:TourStep[]}
 export interface QuizQuestion {id:string;question:string;options:string[];correct:number;explanation:string}
 
@@ -62,13 +62,15 @@ export const TOURS:Tour[] = [
  {
   id:'salivary-glands',
   category:'dental',
-  title:'The major salivary glands of the floor of the mouth',
-  summary:'Submandibular and sublingual, compared side by side. This atlas does not model the parotid gland.',
+  title:'The major salivary glands',
+  summary:'Compare both submandibular and sublingual glands. The female reference also includes both parotid glands.',
   steps:[
-   {concept:'right submandibular gland',note:'Beneath the floor of the mouth, near the angle of the mandible. It supplies most of the saliva produced at rest.'},
-   {concept:'left submandibular gland',note:'The same gland, the other side, for a sense of the pair\'s size and symmetry.'},
-   {concept:'right sublingual gland',note:'The smallest of the major salivary glands, tucked under the tongue itself, forward of the submandibular gland.'},
-   {concept:'left sublingual gland',note:'Its mirror on the left. Both drain through several small ducts directly into the floor of the mouth, unlike the submandibular gland\'s single main duct.'},
+   {concept:'right submandibular gland',femaleConcept:'Submandibular gland (right)',note:'Beneath the floor of the mouth, near the angle of the mandible. It supplies most of the saliva produced at rest.',arabic:{title:'الغدة اليمنى تحت الفك السفلي',note:'تقع تحت أرضية الفم قرب زاوية الفك السفلي، وتفرز معظم اللعاب في حالة الراحة.'}},
+   {concept:'left submandibular gland',femaleConcept:'Submandibular gland (left)',note:'Compare its position and shape with the gland on the right.',arabic:{title:'الغدة اليسرى تحت الفك السفلي',note:'قارن موضعها وشكلها بالغدة اليمنى.'}},
+   {concept:'right sublingual gland',femaleConcept:'Sublingual gland (right)',note:'The smallest of the major salivary glands, beneath the tongue, in front of the submandibular gland.',arabic:{title:'الغدة اليمنى تحت اللسان',note:'أصغر الغدد اللعابية الكبرى. تقع تحت اللسان أمام الغدة تحت الفك السفلي.'}},
+   {concept:'left sublingual gland',femaleConcept:'Sublingual gland (left)',note:'Its left counterpart. The sublingual glands drain through several small ducts into the floor of the mouth.',arabic:{title:'الغدة اليسرى تحت اللسان',note:'نظيرة الغدة اليمنى. تصب الغدتان إفرازهما عبر عدة قنوات صغيرة في أرضية الفم.'}},
+   {concept:'Parotid gland (right)',femaleOnly:true,note:'The largest of the major salivary glands, in front of and below the ear alongside the mandible.',arabic:{title:'الغدة النكفية اليمنى',note:'أكبر الغدد اللعابية الكبرى. تقع أمام الأذن وأسفلها بجوار الفك السفلي.'}},
+   {concept:'Parotid gland (left)',femaleOnly:true,note:'Compare the gland on the other side. Both parotid glands are present in this female reference.',arabic:{title:'الغدة النكفية اليسرى',note:'قارنها بالغدة المقابلة على اليمين. تظهر الغدتان النكفيتان في هذا النموذج الأنثوي.'}},
   ],
  },
  {
@@ -112,7 +114,7 @@ export const TOURS:Tour[] = [
  {
   id:'digestive-tract',
   category:'general',
-  title:'The digestive tract, start to end',
+  title:'The digestive tract and accessory organs',
   summary:'Esophagus to large intestine, following one meal\'s path through the gut and the organs that support it.',
   steps:[
    {concept:'esophagus',note:'The muscular tube connecting throat to stomach, carrying food down by coordinated waves of contraction rather than gravity alone — swallowing works even upside down.'},

@@ -100,7 +100,6 @@ const TEXT = {
  studyDisclaimer:{en:'Written from established anatomy, not yet reviewed by a medical professional. Treat as a first draft.',ar:'مكتوب استنادًا إلى مراجع تشريحية معتمدة، ولم تتم مراجعته بعد من مختص طبي. اعتبره مسودة أولى.'},
  dentalTours:{en:'Dental & OMF',ar:'الأسنان والفكين والوجه'},
  generalTours:{en:'General anatomy',ar:'تشريح عام'},
- studyEnglishOnly:{en:'The FDI lesson and quiz are bilingual. Other lessons and questions are in English.',ar:'درس ترقيم FDI واختباره متاحان بالعربية والإنجليزية. بقية الدروس والأسئلة بالإنجليزية.'},
  fullAtlas:{en:'Open full atlas',ar:'افتح الأطلس الكامل'},
  fdiTest:{en:'FDI self-test',ar:'اختبار ترقيم FDI'},
  lastScore:{en:'Last score',ar:'آخر نتيجة'},

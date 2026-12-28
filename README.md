@@ -119,9 +119,9 @@ These remain a different person's bones, and a man's. They stand in for shape an
 
 `app/study.ts` holds ten guided tours, grouped into **Dental & OMF** (FDI notation, the bones of the jaw, the temporomandibular joint and its one modeled muscle, the salivary glands, the bony palate) and **General anatomy** (the heart's chambers and great vessels, the airway, the digestive tract, the brain's major landmarks, the axial and appendicular skeleton), plus a twenty-question self-test — all reachable from **Study** in the header. Each tour step names a real atlas concept — verified against the concept list the same way every other claim in this project is, so a stale reference fails loudly in development rather than silently pointing at nothing — and stepping through a tour isolates and frames that structure in the scene.
 
-The two bodies model different things, and often name the same structure differently even when both have it — the female source's "Femur (right)" against the male's "right femur" is typical. So every tour checks all of its steps' concepts against whichever body is active and greys itself out, whole, rather than breaking partway through switching bodies. In practice this splits the ten roughly in half: the five dental tours (all but salivary glands) and the heart tour resolve on both bodies; the airway, digestive tract, brain, and skeleton tours currently resolve only on the male body, whose own source is the more complete of the two.
+All ten tours are available on both reference bodies. Some steps use a different structure to match the active model. The female skeleton tour identifies the skull and ribs fitted from the male reference.
 
-The FDI lesson and its three-question quiz are bilingual. The other lessons and questions are currently in English. A medical professional has yet to review the study content.
+The tours, the twenty-question self-test, and the shorter FDI quiz are available in English and Arabic. The study content is a draft for specialist review.
 
 Use **Copy link** to share a tour step or an isolated structure with its language and reference body. The browser remembers the last opened step per tour and the last completed score per quiz and reference body.
 
